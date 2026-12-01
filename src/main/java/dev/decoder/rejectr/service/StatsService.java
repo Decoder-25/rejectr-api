@@ -33,6 +33,11 @@ public class StatsService {
             counts.put(Outcome.valueOf(row.getOutcome()), row.getTotal());
         }
 
+        boolean any = counts.values().stream().anyMatch(count -> count > 0);
+        if (!any) {
+            return List.of();
+        }
+
         List<OutcomeCount> result = new ArrayList<>(counts.size());
         counts.forEach((outcome, count) -> result.add(new OutcomeCount(outcome, count)));
         return result;

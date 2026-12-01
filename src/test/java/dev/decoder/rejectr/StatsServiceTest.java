@@ -44,6 +44,15 @@ class StatsServiceTest {
         assertEquals(0, countOf(counts, Outcome.ON_HOLD));
     }
 
+    @Test
+    void returnsEmptyListWhenNoShreds() {
+        when(repository.countByOutcomeLast7Days()).thenReturn(List.of());
+
+        List<OutcomeCount> counts = service.weekly();
+
+        assertEquals(List.of(), counts);
+    }
+
     private static long countOf(List<OutcomeCount> counts, Outcome outcome) {
         return counts.stream()
                 .filter(count -> count.type() == outcome)
