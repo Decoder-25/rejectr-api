@@ -129,6 +129,60 @@ class StoryControllerTest {
                 .andExpect(jsonPath("$.message").value("device token must be between 16 and 128 characters"));
     }
 
+    @Test
+    void tooLongStoryReturns400() throws Exception {
+        String longBody = "a".repeat(2001);
+        mockMvc.perform(post("/stories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stage":"FINAL_ROUND","outcome":"GHOSTED","body":"%s"}
+                                """.formatted(longBody)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.body").value("story must be at most 2000 characters"));
+
+        verify(service, never()).create(any(), any());
+    }
+
+    @Test
+    void linkInStoryReturns400WithClearMessage() throws Exception {
+        mockMvc.perform(post("/stories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stage":"FINAL_ROUND","outcome":"GHOSTED","body":"check this https://example.com"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.body").value("links are not allowed in stories"));
+
+        verify(service, never()).create(any(), any());
+    }
+
+    @Test
+    void bannedWordInStoryReturns400() throws Exception {
+        mockMvc.perform(post("/stories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stage":"FINAL_ROUND","outcome":"GHOSTED","body":"they called me an asshole"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.body").value("story contains language that is not allowed"));
+
+        verify(service, never()).create(any(), any());
+    }
+
+    @Test
+    void phoneInStoryReturns400() throws Exception {
+        mockMvc.perform(post("/stories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stage":"FINAL_ROUND","outcome":"GHOSTED","body":"call me on 07700 900123"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.body")
+                        .value("remove email addresses and phone numbers before sharing"));
+
+        verify(service, never()).create(any(), any());
+    }
+
     private static Story saved() {
         Story story = new Story();
         story.setId(ID);
